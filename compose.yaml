@@ -1,0 +1,90 @@
+# 只用于本机开发。与两个源码目录并排放置，数据库参数由同目录的 .env 提供。
+name: yudao-learning-local
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${LAB_ROOT_PASSWORD:?Run start.sh first}
+      MYSQL_DATABASE: ruoyi-vue-pro
+      MYSQL_USER: yudao
+      MYSQL_PASSWORD: ${LAB_DB_PASSWORD:?Run start.sh first}
+    volumes:
+      - db:/var/lib/mysql
+      - type: bind
+        source: ./ruoyi-vue-pro/sql/mysql/ruoyi-vue-pro.sql
+        target: /docker-entrypoint-initdb.d/01-yudao.sql
+        read_only: true
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./ruoyi-vue-pro/sql/mysql/quartz.sql
+        target: /docker-entrypoint-initdb.d/02-quartz.sql
+        read_only: true
+        bind: { create_host_path: false }
+    healthcheck:
+      test: ['CMD-SHELL', 'MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=tcp -h127.0.0.1 -u"$${MYSQL_USER}" "$${MYSQL_DATABASE}" -e "SELECT 1 FROM system_users LIMIT 1" >/dev/null']
+      interval: 5s
+      retries: 60
+      timeout: 5s
+      start_period: 20s
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 15
+      timeout: 3s
+  backend:
+    image: maven:3.9-eclipse-temurin-17
+    working_dir: /src
+    volumes:
+      - ./ruoyi-vue-pro:/src
+      - maven:/root/.m2
+    ports: ['127.0.0.1:48080:48080']
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    environment:
+      TZ: Asia/Shanghai
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_QUARTZ_AUTOSTARTUP: 'false'
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_URL: &jdbc 'jdbc:mysql://mysql:3306/ruoyi-vue-pro?useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true&rewriteBatchedStatements=true'
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_USERNAME: yudao
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_MASTER_PASSWORD: ${LAB_DB_PASSWORD:?Run start.sh first}
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_URL: *jdbc
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_USERNAME: yudao
+      SPRING_DATASOURCE_DYNAMIC_DATASOURCE_SLAVE_PASSWORD: ${LAB_DB_PASSWORD:?Run start.sh first}
+      YUDAO_SECURITY_MOCKENABLE: 'false'
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        mvn -B -ntp -pl yudao-server -am -Dmaven.test.skip=true package
+        exec java -jar yudao-server/target/yudao-server.jar
+  frontend:
+    image: node:24-bookworm
+    working_dir: /src
+    ports: ['127.0.0.1:5173:5173']
+    environment:
+      VITE_OPEN: 'false'
+      VITE_PORT: '5173'
+      VITE_BASE_URL: http://127.0.0.1:48080
+      VITE_APP_BAIDU_CODE: ''
+    volumes:
+      - ./yudao-ui-admin-vue3:/src
+      - modules:/src/node_modules
+      - pnpm:/pnpm/store
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        export PATH="/opt/learning/bin:$$PATH"
+        if [ ! -x /opt/learning/bin/pnpm ]; then npm install --global --prefix /opt/learning pnpm@10.28.0 --no-audit --no-fund; fi
+        pnpm install --store-dir=/pnpm/store
+        exec pnpm run dev --host 0.0.0.0 --port 5173 --strictPort
+volumes:
+  db:
+  maven:
+  modules:
+  pnpm:

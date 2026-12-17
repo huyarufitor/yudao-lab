@@ -1,0 +1,23 @@
+# Local Compose settings and overrides
+/.env
+/.env.*
+!/.env.example
+/compose.override.yaml
+/compose.override.yml
+**/.env.*.local
+**/application-my.yaml
+**/application-my.yml
+*.pem
+*.p12
+*.pfx
+*.key
+*.jks
+*.keystore
+
+# Local tools and build output
+.DS_Store
+.idea/
+/.vscode/
+node_modules/
+target/
+*.log
