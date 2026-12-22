@@ -1,5 +1,5 @@
 <template>
-  <Dialog title="选择要导入的模型" v-model="dialogVisible" width="640px">
+  <Dialog title="选择要导入的模型" v-model="dialogVisible" width="860px">
     <!-- 按模型标识过滤 -->
     <el-input v-model="keyword" placeholder="请输入模型标识" clearable class="!w-240px mb-10px">
       <template #prefix><Icon icon="ep:search" /></template>
@@ -28,8 +28,30 @@
         class-name="import-model-id"
         label-class-name="import-model-id"
         prop="model"
-        min-width="200"
+        min-width="180"
       />
+      <el-table-column label="上下文窗口" align="center" min-width="150">
+        <template #default="scope">
+          <el-input-number
+            v-model="scope.row.contextTokens"
+            :min="1"
+            :disabled="scope.row.imported"
+            controls-position="right"
+            class="!w-130px"
+          />
+        </template>
+      </el-table-column>
+      <el-table-column label="输出 Token 上限" align="center" min-width="160">
+        <template #default="scope">
+          <el-input-number
+            v-model="scope.row.maxOutputTokens"
+            :min="1"
+            :disabled="scope.row.imported"
+            controls-position="right"
+            class="!w-130px"
+          />
+        </template>
+      </el-table-column>
       <el-table-column label="状态" align="center" width="110">
         <template #default="scope">
           <el-tag v-if="scope.row.imported" type="info">已导入</el-tag>
@@ -53,12 +75,14 @@
 </template>
 <script setup lang="ts">
 import { isEmpty } from '@/utils/is'
-import { ModelProviderApi } from '@/api/ai1/model/provider'
-import { ModelApi, ModelVO } from '@/api/ai1/model'
+import {
+  ModelProviderApi,
+  ModelProviderImportModelVO,
+  ModelProviderRemoteModelVO
+} from '@/api/ai1/model/provider'
 
 /** 远程模型 */
-interface RemoteModel {
-  model: string // 模型标识
+interface RemoteModel extends ModelProviderRemoteModelVO {
   imported: boolean // 是否已导入
 }
 
@@ -97,12 +121,10 @@ const open = async (id: number) => {
   try {
     const [models, imported] = await Promise.all([
       ModelProviderApi.getRemoteModelList(id),
-      ModelApi.getModelSimpleList() // 已启用的模型，用于标记已导入
+      ModelProviderApi.getImportedModelList(id)
     ])
-    const importedSet = new Set(
-      imported.filter((item: ModelVO) => item.providerId === id).map((item: ModelVO) => item.model)
-    )
-    list.value = models.map((model) => ({ model, imported: importedSet.has(model) }))
+    const importedSet = new Set(imported)
+    list.value = models.map((item) => ({ ...item, imported: importedSet.has(item.model) }))
   } finally {
     loading.value = false
   }
@@ -114,6 +136,24 @@ const handleSelectionChange = (records: RemoteModel[]) => {
   checkedModels.value = records.map((item) => item.model)
 }
 
+/** 校验勾选模型的 Token 上限，失败时返回提示 */
+const validateCheckedModels = (): string | undefined => {
+  const selected = list.value.filter((item) => checkedModels.value.includes(item.model))
+  for (const item of selected) {
+    if (
+      !item.contextTokens ||
+      item.contextTokens <= 0 ||
+      !item.maxOutputTokens ||
+      item.maxOutputTokens <= 0
+    ) {
+      return `模型「${item.model}」的上下文窗口、输出 Token 上限必须填写，且大于 0`
+    }
+    if (item.maxOutputTokens >= item.contextTokens) {
+      return `模型「${item.model}」的输出 Token 上限必须小于上下文窗口`
+    }
+  }
+}
+
 /** 提交导入 */
 const emit = defineEmits(['success']) // 定义 success 事件，用于操作成功后的回调
 const submitImport = async () => {
@@ -121,11 +161,23 @@ const submitImport = async () => {
     message.warning('请选择要导入的模型')
     return
   }
+  const error = validateCheckedModels()
+  if (error) {
+    message.warning(error)
+    return
+  }
   submitLoading.value = true
   try {
+    const models: ModelProviderImportModelVO[] = list.value
+      .filter((item) => checkedModels.value.includes(item.model))
+      .map((item) => ({
+        model: item.model,
+        contextTokens: item.contextTokens!,
+        maxOutputTokens: item.maxOutputTokens!
+      }))
     const count = await ModelProviderApi.importModelList({
       providerId: providerId.value!,
-      models: checkedModels.value
+      models
     })
     message.success(`成功导入 ${count} 个模型`)
     dialogVisible.value = false

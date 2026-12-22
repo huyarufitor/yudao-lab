@@ -22,6 +22,20 @@ export interface ModelProviderConnectVO {
   message: string // 测试过程描述
 }
 
+/** 供应商远程模型，导入时预填上下文窗口和输出上限 */
+export interface ModelProviderRemoteModelVO {
+  model: string // 模型标识
+  contextTokens?: number // 上下文窗口 Token 数
+  maxOutputTokens?: number // 输出 Token 上限
+}
+
+/** 导入远程模型时提交的单项 */
+export interface ModelProviderImportModelVO {
+  model: string // 模型标识
+  contextTokens: number // 上下文窗口 Token 数
+  maxOutputTokens: number // 输出 Token 上限
+}
+
 // AI 模型供应商 API
 export const ModelProviderApi = {
   // 查询模型供应商分页
@@ -59,13 +73,21 @@ export const ModelProviderApi = {
     return await request.post({ url: `/ai1/model-provider/test?id=` + id })
   },
 
-  // 查询供应商的远程模型标识列表
-  getRemoteModelList: async (id: number): Promise<string[]> => {
+  // 查询供应商的远程模型列表，含上下文窗口、输出 Token 上限
+  getRemoteModelList: async (id: number): Promise<ModelProviderRemoteModelVO[]> => {
     return await request.get({ url: `/ai1/model-provider/remote-model-list?id=` + id })
   },
 
+  // 查询供应商已导入的模型标识，含已停用的模型
+  getImportedModelList: async (id: number): Promise<string[]> => {
+    return await request.get({ url: `/ai1/model-provider/imported-model-list?id=` + id })
+  },
+
   // 导入远程模型，返回导入数量
-  importModelList: async (data: { providerId: number; models: string[] }): Promise<number> => {
+  importModelList: async (data: {
+    providerId: number
+    models: ModelProviderImportModelVO[]
+  }): Promise<number> => {
     return await request.post({ url: `/ai1/model-provider/import-model-list`, data })
   }
 }
