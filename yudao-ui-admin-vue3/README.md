@@ -27,7 +27,7 @@
 
 ![首页](.image/demo/vue3-ep.png)
 
-* **最新技术栈**：使用 Vue3、Vite4 等前端前沿技术开发
+* **最新技术栈**：使用 Vue 3、Vite 8 等前端技术开发
 * **TypeScript**: 应用程序级 JavaScript 的语言
 * **主题**: 可配置的主题
 * **国际化**：内置完善的国际化方案
@@ -37,19 +37,23 @@
 
 ## 技术栈
 
-| 框架                                                                   | 说明               | 版本     |
-|----------------------------------------------------------------------|------------------|--------|
-| [Vue](https://staging-cn.vuejs.org/)                                 | Vue 框架           | 3.3.8  |
-| [Vite](https://cn.vitejs.dev//)                                      | 开发与构建工具          | 4.5.0  |
-| [Element Plus](https://element-plus.org/zh-CN/)                      | Element Plus     | 2.4.2  |
-| [TypeScript](https://www.typescriptlang.org/docs/)                   | JavaScript 的超集   | 5.2.2  |
-| [pinia](https://pinia.vuejs.org/)                                    | Vue 存储库 替代 vuex5 | 2.1.7  |
-| [vueuse](https://vueuse.org/)                                        | 常用工具集            | 10.6.1 |
-| [vue-i18n](https://kazupon.github.io/vue-i18n/zh/introduction.html/) | 国际化              | 9.6.5  |
-| [vue-router](https://router.vuejs.org/)                              | Vue 路由           | 4.2.5  |
-| [unocss](https://uno.antfu.me/)                                      | 原子 css           | 0.57.4 |
-| [iconify](https://icon-sets.iconify.design/)                         | 在线图标库            | 3.1.1  |
-| [wangeditor](https://www.wangeditor.com/)                            | 富文本编辑器           | 5.1.23 |
+版本以 `package.json` 和 `pnpm-workspace.yaml` 中的声明为准。
+
+| 框架 | 说明 | 版本 |
+| --- | --- | --- |
+| [Vue](https://cn.vuejs.org/) | Vue 框架 | 3.5.41 |
+| [Vite](https://cn.vite.dev/) | 开发与构建工具 | 8.2.1 |
+| [Element Plus](https://element-plus.org/zh-CN/) | Element Plus | 2.14.4 |
+| [TypeScript](https://www.typescriptlang.org/docs/) | JavaScript 的超集 | 6.0.3 |
+| [Pinia](https://pinia.vuejs.org/) | 状态管理 | 4.0.2 |
+| [VueUse](https://vueuse.org/) | 组合式工具集 | 14.4.0 |
+| [vue-i18n](https://vue-i18n.intlify.dev/) | 国际化 | 11.4.8 |
+| [Vue Router](https://router.vuejs.org/) | Vue 路由 | 5.2.0 |
+| [UnoCSS](https://unocss.dev/) | 原子化 CSS | 66.7.5 |
+| [Axios](https://axios-http.com/) | HTTP 请求 | 1.19.0 |
+| [Iconify](https://icon-sets.iconify.design/) | 图标，`@iconify/vue` | ^5.0.1 |
+| [WangEditor Next](https://github.com/wangeditor-next/wangEditor-next) | 富文本编辑器 | ^5.7.0 |
+| [Sass](https://sass-lang.com/) | 样式预处理 | ^1.99.0 |
 
 ## 开发工具
 
